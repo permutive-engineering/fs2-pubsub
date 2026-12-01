@@ -27,6 +27,7 @@ import cats.syntax.all._
 
 import fs2.Chunk
 import fs2.Stream
+import fs2.pubsub.dsl.subscriber.ErrorHandlerStep
 import fs2.pubsub.dsl.subscriber.SubscribeStep
 import fs2.pubsub.dsl.subscriber.SubscriberStep
 import munit.FunSuite
@@ -113,6 +114,25 @@ class PubSubSubscriberSuite extends FunSuite {
     } yield (nacks, handles)
 
     assertEquals(result.unsafeRunSync(), (Nil, List("ack-1")))
+  }
+
+  test("noErrorHandling leaves the records that do not decode to be nacked") {
+    val noErrorHandling =
+      new ErrorHandlerStep[IO, PartialFunction[(PubSubSubscriber.Operation[IO], Throwable), IO[Unit]]] {
+
+        override def errorHandler(
+            handler: PartialFunction[(PubSubSubscriber.Operation[IO], Throwable), IO[Unit]]
+        ): PartialFunction[(PubSubSubscriber.Operation[IO], Throwable), IO[Unit]] = handler
+
+      }.noErrorHandling
+
+    val result = for {
+      nacked <- Ref.of[IO, List[String]](Nil)
+      _      <- SubscriberStep[IO](Stream.emits(records(nacked)), noErrorHandling).decodeTo[Int].subscribe.compile.drain
+      nacks  <- nacked.get
+    } yield nacks
+
+    assertEquals(result.unsafeRunSync(), List("ack-1"))
   }
 
   implicit val int: MessageDecoder[Int] =

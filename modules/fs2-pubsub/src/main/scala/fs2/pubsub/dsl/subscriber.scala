@@ -208,15 +208,15 @@ object subscriber {
       */
     def errorHandler(handler: PartialFunction[(PubSubSubscriber.Operation[F], Throwable), F[Unit]]): A
 
-    /** Disables error handling for the subscriber.
-      *
-      * Records that do not decode are then dropped without acknowledging them, so Pub/Sub delivers them again only when
-      * their acknowledgement deadline expires.
+    /** Disables error handling for the subscriber: failures to acknowledge or negatively acknowledge records are
+      * ignored, and records that do not decode are negatively acknowledged, as `decodeTo` does without a handler.
       *
       * @return
       *   the next step in the builder
       */
-    def noErrorHandling(implicit F: Applicative[F]): A = errorHandler { case (_, _) => Applicative[F].unit }
+    def noErrorHandling(implicit F: Applicative[F]): A = errorHandler {
+      case (Operation.Ack(_) | Operation.Nack(_), _) => Applicative[F].unit
+    }
 
   }
 

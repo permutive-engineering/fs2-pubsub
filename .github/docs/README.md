@@ -212,8 +212,8 @@ and negatively acknowledged, so Pub/Sub delivers it again, or to the
 subscription's dead-letter topic. Pair a decoded subscriber with a dead-letter
 policy or a retry policy, so a message that never decodes does not loop. An
 error handler that handles `Operation.Decode` takes over the record instead,
-and decides whether to acknowledge it; `noErrorHandling` handles it by doing
-nothing.
+and decides whether to acknowledge it. `noErrorHandling` does not handle it, so
+the record is negatively acknowledged.
 
 #### Decoding with the message attributes
 
