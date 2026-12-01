@@ -207,6 +207,28 @@ The former is useful when you want to handle the message yourself, while the
 latter is useful when you want to work with a specific type. You can create
 a raw subscriber by using the `raw` method instead of `decodeTo`.
 
+#### Decoding with the message attributes
+
+A `MessageDecoder` decodes the payload of a message. To also read the
+attributes the message was published with, create the decoder with
+`MessageDecoder.withAttributes`. `decodeTo` passes the attributes of each record
+to it:
+
+```scala mdoc:silent
+case class Upload(bucket: String, name: String)
+
+implicit val uploadDecoder: MessageDecoder[Upload] = MessageDecoder.withAttributes { (_, attributes) =>
+  (attributes.get("bucketId"), attributes.get("objectId")) match {
+    case (Some(bucket), Some(name)) => Right(Upload(bucket, name))
+    case _                          => Left(new IllegalArgumentException("Not a GCS notification"))
+  }
+}
+```
+
+Decoders created any other way ignore the attributes. A record without a
+payload is not decoded, so a decoder never receives a message that only has
+attributes.
+
 ### Pureconfig integration
 
 The library provides a way to load the configuration from a `ConfigSource` using

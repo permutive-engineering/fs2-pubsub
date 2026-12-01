@@ -160,14 +160,16 @@ object PubSubRecord {
 
     implicit class PubSubRecordSubscriberSyntax[F[_]](subscriber: PubSubRecord.Subscriber[F, Array[Byte]]) {
 
-      /** Decodes the message payload of the `PubSubRecord.Subscriber` into the specified message type.
+      /** Decodes the message payload of the `PubSubRecord.Subscriber` into the specified message type, passing the
+        * decoder the record's attributes.
         *
         * @tparam B
         *   the type of message to be decoded
         * @return
         *   either the decoded message of type `B` or an exception if the decoding fails
         */
-      def as[B: MessageDecoder]: Either[Throwable, Subscriber[F, B]] = subscriber.emap(MessageDecoder[B].decode)
+      def as[B: MessageDecoder]: Either[Throwable, Subscriber[F, B]] =
+        subscriber.emap(MessageDecoder[B].decode(_, subscriber.attributes))
 
     }
 
@@ -319,7 +321,8 @@ object PubSubRecord {
           subscriber: PubSubRecord.Subscriber.WithPayload[F, Array[Byte]]
       ) {
 
-        /** Decodes the message payload of the `PubSubRecord.Subscriber.WithPayload` into the specified message type.
+        /** Decodes the message payload of the `PubSubRecord.Subscriber.WithPayload` into the specified message type,
+          * passing the decoder the record's attributes.
           *
           * @tparam B
           *   the type of message to be decoded
@@ -327,7 +330,7 @@ object PubSubRecord {
           *   either the decoded message of type `B` or an exception if the decoding fails
           */
         def as[B: MessageDecoder]: Either[Throwable, Subscriber.WithPayload[F, B]] =
-          subscriber.emap(MessageDecoder[B].decode)
+          subscriber.emap(MessageDecoder[B].decode(_, subscriber.attributes))
 
       }
 
