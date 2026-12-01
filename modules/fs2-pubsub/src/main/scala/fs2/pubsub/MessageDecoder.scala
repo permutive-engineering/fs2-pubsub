@@ -28,7 +28,7 @@ import io.circe.Json
   * @tparam A
   *   the type of message to be decoded
   */
-trait MessageDecoder[A] {
+trait MessageDecoder[A] { self =>
 
   /** Decodes the input array of bytes into the specified message type.
     *
@@ -38,6 +38,18 @@ trait MessageDecoder[A] {
     *   either the decoded message of type `A` or an exception if the decoding fails
     */
   def decode(message: Array[Byte]): Either[Throwable, A]
+
+  /** Decodes the input array of bytes into the specified message type, with the attributes the message was published
+    * with. Decoders ignore the attributes unless they are created with [[MessageDecoder.withAttributes]].
+    *
+    * @param message
+    *   the byte array to be decoded
+    * @param attributes
+    *   the attributes of the message
+    * @return
+    *   either the decoded message of type `A` or an exception if the decoding fails
+    */
+  def decode(message: Array[Byte], attributes: Map[String, String]): Either[Throwable, A] = decode(message)
 
   /** Maps the decoded message of type `A` to a new type `B` using the provided function.
     *
@@ -55,7 +67,14 @@ trait MessageDecoder[A] {
     * @return
     *   a new `MessageDecoder` instance for the mapped type `B`
     */
-  def emap[B](f: A => Either[Throwable, B]): MessageDecoder[B] = this.decode(_).flatMap(f)
+  def emap[B](f: A => Either[Throwable, B]): MessageDecoder[B] = new MessageDecoder[B] {
+
+    override def decode(message: Array[Byte]): Either[Throwable, B] = self.decode(message).flatMap(f)
+
+    override def decode(message: Array[Byte], attributes: Map[String, String]): Either[Throwable, B] =
+      self.decode(message, attributes).flatMap(f)
+
+  }
 
 }
 
@@ -74,6 +93,26 @@ object MessageDecoder {
     */
   def instance[A](f: Array[Byte] => Either[Throwable, A]): MessageDecoder[A] = bytes => f(bytes)
 
+  /** Creates a new `MessageDecoder` instance for the specified type `A` using the provided decoding function, which
+    * also receives the attributes of the message. Decoding without attributes passes an empty map.
+    *
+    * @param f
+    *   the decoding function for the specified type `A`, from the message and its attributes
+    * @tparam A
+    *   the type of message to be decoded
+    * @return
+    *   a new `MessageDecoder` instance for the specified type `A`
+    */
+  def withAttributes[A](f: (Array[Byte], Map[String, String]) => Either[Throwable, A]): MessageDecoder[A] =
+    new MessageDecoder[A] {
+
+      override def decode(message: Array[Byte]): Either[Throwable, A] = f(message, Map.empty)
+
+      override def decode(message: Array[Byte], attributes: Map[String, String]): Either[Throwable, A] =
+        f(message, attributes)
+
+    }
+
   implicit val string: MessageDecoder[String] = bytes => Either.catchNonFatal(new String(bytes, UTF_8))
 
   implicit val byteArray: MessageDecoder[Array[Byte]] = _.asRight
@@ -82,8 +121,14 @@ object MessageDecoder {
 
   implicit val functor: Functor[MessageDecoder] = new Functor[MessageDecoder] {
 
-    override def map[A, B](fa: MessageDecoder[A])(f: A => B): MessageDecoder[B] =
-      (message: Array[Byte]) => fa.decode(message).map(f)
+    override def map[A, B](fa: MessageDecoder[A])(f: A => B): MessageDecoder[B] = new MessageDecoder[B] {
+
+      override def decode(message: Array[Byte]): Either[Throwable, B] = fa.decode(message).map(f)
+
+      override def decode(message: Array[Byte], attributes: Map[String, String]): Either[Throwable, B] =
+        fa.decode(message, attributes).map(f)
+
+    }
 
   }
 

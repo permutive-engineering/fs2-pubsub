@@ -159,7 +159,12 @@ object subscriber {
     def raw(implicit F: Applicative[F]): Stream[F, PubSubRecord.Subscriber[F, Array[Byte]]] =
       decodeTo[Array[Byte]].subscribe
 
-    /** Returns a stream of Pub/Sub records decoded to a specific type. */
+    /** Returns a stream of Pub/Sub records decoded to a specific type.
+      *
+      * A record that does not decode is dropped from the stream. It is negatively acknowledged, so Pub/Sub delivers it
+      * again (or to the subscription's dead-letter topic), unless the error handler handles its `Operation.Decode`: the
+      * handler then decides whether to acknowledge it.
+      */
     def decodeTo[A: MessageDecoder](implicit F: Applicative[F]) = SubscribeStep {
       stream
         .evalMapChunk[F, Option[PubSubRecord.Subscriber[F, A]]] { record =>
@@ -169,7 +174,8 @@ object subscriber {
               {
                 case e if errorHandler.isDefinedAt((Operation.Decode(record), e)) =>
                   errorHandler((Operation.Decode(record), e)).as(None)
-                case _ => Option.empty[PubSubRecord.Subscriber[F, A]].pure[F]
+                case _ =>
+                  record.nack.as(Option.empty[PubSubRecord.Subscriber[F, A]])
               },
               _.some.pure[F]
             )
@@ -202,12 +208,15 @@ object subscriber {
       */
     def errorHandler(handler: PartialFunction[(PubSubSubscriber.Operation[F], Throwable), F[Unit]]): A
 
-    /** Disables error handling for the subscriber.
+    /** Disables error handling for the subscriber: failures to acknowledge or negatively acknowledge records are
+      * ignored, and records that do not decode are negatively acknowledged, as `decodeTo` does without a handler.
       *
       * @return
       *   the next step in the builder
       */
-    def noErrorHandling(implicit F: Applicative[F]): A = errorHandler { case (_, _) => Applicative[F].unit }
+    def noErrorHandling(implicit F: Applicative[F]): A = errorHandler {
+      case (Operation.Ack(_) | Operation.Nack(_), _) => Applicative[F].unit
+    }
 
   }
 
