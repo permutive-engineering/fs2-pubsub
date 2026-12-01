@@ -207,6 +207,14 @@ The former is useful when you want to handle the message yourself, while the
 latter is useful when you want to work with a specific type. You can create
 a raw subscriber by using the `raw` method instead of `decodeTo`.
 
+A record that the decoded subscriber cannot decode is dropped from the stream
+and negatively acknowledged, so Pub/Sub delivers it again, or to the
+subscription's dead-letter topic. Pair a decoded subscriber with a dead-letter
+policy or a retry policy, so a message that never decodes does not loop. An
+error handler that handles `Operation.Decode` takes over the record instead,
+and decides whether to acknowledge it; `noErrorHandling` handles it by doing
+nothing.
+
 #### Decoding with the message attributes
 
 A `MessageDecoder` decodes the payload of a message. To also read the

@@ -250,7 +250,8 @@ object PubSubSubscriber {
       */
     final case class Nack[F[_]](val ackIds: Chunk[AckId]) extends Operation[F]
 
-    /** Represents the operation to decode a single record.
+    /** Represents the operation to decode a single record. A handler of this operation decides whether to acknowledge
+      * the record; without one, the record is negatively acknowledged.
       *
       * @param record
       *   the subscriber record to be decoded

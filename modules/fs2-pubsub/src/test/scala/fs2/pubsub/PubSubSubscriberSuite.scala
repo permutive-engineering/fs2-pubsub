@@ -16,6 +16,8 @@
 
 package fs2.pubsub
 
+import java.nio.charset.StandardCharsets.UTF_8
+
 import scala.concurrent.duration._
 
 import cats.effect.IO
@@ -26,6 +28,7 @@ import cats.syntax.all._
 import fs2.Chunk
 import fs2.Stream
 import fs2.pubsub.dsl.subscriber.SubscribeStep
+import fs2.pubsub.dsl.subscriber.SubscriberStep
 import munit.FunSuite
 import org.http4s.HttpApp
 import org.http4s.client.Client
@@ -79,6 +82,54 @@ class PubSubSubscriberSuite extends FunSuite {
     } yield (sizes, acks)
 
     assertEquals(result.unsafeRunSync(), (List(2, 2), List("ack-1")))
+  }
+
+  test("decodeTo nacks the records that do not decode") {
+    val result = for {
+      nacked  <- Ref.of[IO, List[String]](Nil)
+      decoded <- SubscriberStep[IO](Stream.emits(records(nacked)), PartialFunction.empty)
+                   .decodeTo[Int]
+                   .subscribe
+                   .map(_.value)
+                   .compile
+                   .toList
+      nacks <- nacked.get
+    } yield (decoded, nacks)
+
+    assertEquals(result.unsafeRunSync(), (List(1.some), List("ack-1")))
+  }
+
+  test("decodeTo leaves the records that do not decode to an error handler that handles them") {
+    val result = for {
+      nacked  <- Ref.of[IO, List[String]](Nil)
+      handled <- Ref.of[IO, List[String]](Nil)
+      handler  = PartialFunction.fromFunction[(PubSubSubscriber.Operation[IO], Throwable), IO[Unit]] {
+                  case (PubSubSubscriber.Operation.Decode(record), _) => handled.update(record.ackId.value :: _)
+                  case _                                              => IO.unit
+                }
+      _       <- SubscriberStep[IO](Stream.emits(records(nacked)), handler).decodeTo[Int].subscribe.compile.drain
+      nacks   <- nacked.get
+      handles <- handled.get
+    } yield (nacks, handles)
+
+    assertEquals(result.unsafeRunSync(), (Nil, List("ack-1")))
+  }
+
+  implicit val int: MessageDecoder[Int] =
+    MessageDecoder[String].emap(_.toIntOption.toRight(new IllegalArgumentException("Not a number")))
+
+  def records(nacked: Ref[IO, List[String]]) = List("1", "x").zipWithIndex.map { case (value, index) =>
+    PubSubRecord.Subscriber[IO, Array[Byte]](
+      value.getBytes(UTF_8).some,
+      Map.empty,
+      None,
+      None,
+      None,
+      AckId(s"ack-$index"),
+      IO.unit,
+      nacked.update(s"ack-$index" :: _),
+      _ => IO.unit
+    )
   }
 
 }
