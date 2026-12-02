@@ -16,4 +16,6 @@ addSbtPlugin("org.scalameta"                     % "sbt-mdoc"              % "2.
 addSbtPlugin("org.scalameta"                     % "sbt-scalafmt"          % "2.6.1")
 addSbtPlugin("org.http4s"                        % "sbt-http4s-grpc"       % "0.3.0")
 
-dependencyOverrides += "com.thesamet.scalapb" %% "compilerplugin" % "1.0.0-alpha.6"
+dependencyOverrides                += "com.thesamet.scalapb" %% "compilerplugin" % "1.0.0-alpha.6"
+addSbtPlugin("org.scala-native"   % "sbt-scala-native"              % "0.5.13")
+addSbtPlugin("org.portable-scala" % "sbt-scala-native-crossproject" % "1.3.2")
