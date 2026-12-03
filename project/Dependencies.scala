@@ -35,15 +35,15 @@ object Dependencies {
       "org.http4s"    %%% "http4s-client"           % "0.23.37",
       "org.http4s"    %%% "http4s-dsl"              % "0.23.37"
     ) ++ Seq(
-      "org.typelevel" %%% "munit-cats-effect" % "2.2.0"
+      "org.http4s"    %%% "http4s-ember-client" % "0.23.37",
+      "org.typelevel" %%% "munit-cats-effect"   % "2.2.0"
     ).map(_ % Test)
   )
 
-  // Only needed by the JVM-only integration tests (`PubSubSuite`), which run the emulator in testcontainers
+  // The JVM starts the emulator with testcontainers; Native drives the `docker` CLI instead
   lazy val `fs2-pubsub-jvm` = Seq(
     "com.dimafeng"  %% "testcontainers-scala-munit" % "0.44.1",
     "com.permutive" %% "gcp-auth"                   % "2.1.0",
-    "org.http4s"    %% "http4s-ember-client"        % "0.23.37",
     "org.slf4j"      % "slf4j-simple"               % "2.0.18"
   ).map(_ % Test)
 

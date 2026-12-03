@@ -22,7 +22,6 @@ import cats.effect.IO
 import cats.effect.kernel.Resource
 import cats.syntax.all._
 
-import com.dimafeng.testcontainers.GenericContainer
 import com.permutive.common.types.gcp.http4s._
 import fs2.Chunk
 import fs2.pubsub.dsl.client.PubSubClientStep
@@ -37,7 +36,6 @@ import org.http4s.client.dsl.io._
 import org.http4s.ember.client.EmberClientBuilder
 import org.http4s.grpc.GrpcStatusCode
 import org.http4s.grpc.GrpcStatusException
-import org.testcontainers.containers.wait.strategy.Wait
 
 class PubSubSuite extends CatsEffectSuite {
 
@@ -165,49 +163,50 @@ class PubSubSuite extends CatsEffectSuite {
     RetriedFixture {
       val projectId = ProjectId("test-project")
 
-      Resource.fromAutoCloseable(IO(container).flatTap(container => IO(container.start()))) >>
-        h2Client(projectId).evalTap { client =>
+      PubSubEmulator.resource.flatMap { uri =>
+        h2Client(uri, projectId).evalTap { client =>
           val body = Json.obj(
             "topic"              := "projects/test-project/topics/example-topic",
             "ackDeadlineSeconds" := 10
           )
 
           val requests = List(
-            PUT(container.uri / "v1" / "projects" / projectId / "topics" / "example-topic"),
-            PUT(body, container.uri / "v1" / "projects" / projectId / "subscriptions" / "example-subscription")
+            PUT(uri / "v1" / "projects" / projectId / "topics" / "example-topic"),
+            PUT(body, uri / "v1" / "projects" / projectId / "subscriptions" / "example-subscription")
           )
 
           requests.traverse_(client.expect[Unit]).timeout(30.seconds)
         }.map { client =>
           constructor
             .projectId(projectId)
-            .uri(container.uri)
+            .uri(uri)
             .httpClient(client)
             .noRetry
         }
+      }
     }
 
   def afterProducing(constructor: PubSubClientStep[IO], records: Int, withAckDeadlineSeconds: Int = 10) =
     RetriedFixture {
       val projectId = ProjectId("test-project")
 
-      Resource.fromAutoCloseable(IO(container).flatTap(container => IO(container.start()))) >>
-        h2Client(projectId).evalTap { client =>
+      PubSubEmulator.resource.flatMap { uri =>
+        h2Client(uri, projectId).evalTap { client =>
           val body = Json.obj(
             "topic"              := "projects/test-project/topics/example-topic",
             "ackDeadlineSeconds" := withAckDeadlineSeconds
           )
 
           val requests = List(
-            PUT(container.uri / "v1" / "projects" / projectId / "topics" / "example-topic"),
-            PUT(body, container.uri / "v1" / "projects" / projectId / "subscriptions" / "example-subscription")
+            PUT(uri / "v1" / "projects" / projectId / "topics" / "example-topic"),
+            PUT(body, uri / "v1" / "projects" / projectId / "subscriptions" / "example-subscription")
           )
 
           requests.traverse_(client.expect[Unit]).timeout(30.seconds)
         }.evalMap { client =>
           val pubSubClient = constructor
             .projectId(projectId)
-            .uri(container.uri)
+            .uri(uri)
             .httpClient(client)
             .noRetry
 
@@ -233,6 +232,7 @@ class PubSubSuite extends CatsEffectSuite {
           case (publisher, _)                  =>
             publisher.publishMany(List.fill(records)(PubSubRecord.Publisher("ping"))).timeout(30.seconds)
         }._2F
+      }
     }
 
   // ember's h2 client can write its SETTINGS ACK before its own SETTINGS and the peer then
@@ -240,14 +240,14 @@ class PubSubSuite extends CatsEffectSuite {
   // Resource scope, so nothing inside it can retry; RetriedFixture re-runs the whole test body
   // with a fresh client and emulator instead. The probe only turns a silent hang into a fast
   // failure.
-  private def h2Client(projectId: ProjectId): Resource[IO, Client[IO]] =
+  private def h2Client(uri: Uri, projectId: ProjectId): Resource[IO, Client[IO]] =
     EmberClientBuilder
       .default[IO]
       .withHttp2
       .build
       .evalTap { client =>
         client
-          .expect[Unit](GET(container.uri / "v1" / "projects" / projectId / "topics"))
+          .expect[Unit](GET(uri / "v1" / "projects" / projectId / "topics"))
           .timeout(10.seconds)
           .start
           .flatMap(_.joinWith(IO.raiseError(new IllegalStateException("h2 connection cancelled during probe"))))
@@ -270,19 +270,6 @@ class PubSubSuite extends CatsEffectSuite {
   object RetriedFixture {
 
     def apply[A](resource: Resource[IO, A]): RetriedFixture[A] = new RetriedFixture(resource)
-
-  }
-
-  case object container
-      extends GenericContainer(
-        "google/cloud-sdk:emulators",
-        command = "gcloud" :: "beta" :: "emulators" :: "pubsub" :: "start" :: "--project=test-project"
-          :: "--host-port=0.0.0.0:8085" :: Nil,
-        exposedPorts = Seq(8085),
-        waitStrategy = Wait.forLogMessage(".*Server started, listening on 8085.*", 1).some
-      ) {
-
-    def uri = Uri.unsafeFromString(s"http://localhost:${mappedPort(8085)}")
 
   }
 
