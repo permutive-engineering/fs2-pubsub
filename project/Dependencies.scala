@@ -29,7 +29,7 @@ object Dependencies {
   lazy val `fs2-pubsub` = Def.setting(
     Seq(
       "co.fs2"        %%% "fs2-core"                % "3.13.0",
-      "com.permutive" %%% "common-types-gcp-http4s" % "2.1.0",
+      "com.permutive" %%% "common-types-gcp-http4s" % "3.0.0",
       "io.circe"      %%% "circe-parser"            % "0.14.16",
       "org.http4s"    %%% "http4s-circe"            % "0.23.37",
       "org.http4s"    %%% "http4s-client"           % "0.23.37",
@@ -49,7 +49,7 @@ object Dependencies {
 
   lazy val `fs2-pubsub-pureconfig` = Seq(
     "com.github.pureconfig" %% "pureconfig-http4s"           % "0.17.10",
-    "com.permutive"         %% "common-types-gcp-pureconfig" % "2.0.0"
+    "com.permutive"         %% "common-types-gcp-pureconfig" % "3.0.0"
   )
 
 }
