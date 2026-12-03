@@ -7,6 +7,19 @@ addCommandAlias("ci-test", "fix --check; versionPolicyCheck; mdoc; publishLocal;
 addCommandAlias("ci-docs", "github; mdoc; headerCreateAll")
 addCommandAlias("ci-publish", "versionCheck; github; ci-release")
 
+ThisBuild / fileTransformers += ".github/workflows/ci.yml" -> { (content: String) =>
+  content.replace(
+    "      - name: Run `sbt ci-test`",
+    """      - name: Install s2n-tls (needed to link the Scala Native tests)
+      |        run: |
+      |          /home/linuxbrew/.linuxbrew/bin/brew install s2n
+      |          echo "LIBRARY_PATH=/home/linuxbrew/.linuxbrew/opt/s2n/lib" >> "$GITHUB_ENV"
+      |          echo "LD_LIBRARY_PATH=/home/linuxbrew/.linuxbrew/opt/s2n/lib" >> "$GITHUB_ENV"
+      |
+      |      - name: Run `sbt ci-test`""".stripMargin
+  )
+}
+
 lazy val documentation = project
   .enablePlugins(MdocPlugin)
   .dependsOn(`fs2-pubsub-pureconfig`)

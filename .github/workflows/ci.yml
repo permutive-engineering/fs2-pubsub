@@ -82,5 +82,11 @@ jobs:
           jvm: liberica:${{ matrix.jdk }}
           apps: sbt
 
+      - name: Install s2n-tls (needed to link the Scala Native tests)
+        run: |
+          /home/linuxbrew/.linuxbrew/bin/brew install s2n
+          echo "LIBRARY_PATH=/home/linuxbrew/.linuxbrew/opt/s2n/lib" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=/home/linuxbrew/.linuxbrew/opt/s2n/lib" >> "$GITHUB_ENV"
+
       - name: Run `sbt ci-test`
         run: sbt ci-test
