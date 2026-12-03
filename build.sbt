@@ -13,21 +13,25 @@ lazy val documentation = project
   .settings(mdocAutoDependency := false)
   .settings(libraryDependencies ++= Dependencies.documentation)
 
-lazy val `fs2-pubsub` = module
+lazy val `fs2-pubsub` = crossModule(JVMPlatform, NativePlatform)
   .enablePlugins(Http4sGrpcPlugin)
-  .settings(libraryDependencies ++= Dependencies.`fs2-pubsub`)
-  .settings(libraryDependencies ++= scalaVersion.value.on(2, 13)(Dependencies.grpc).getOrElse(Nil))
-  .settings(libraryDependencies ++= scalaVersion.value.on(3)(Dependencies.grpc).getOrElse(Nil))
+  .settings(libraryDependencies ++= Dependencies.`fs2-pubsub`.value)
+  .settings(libraryDependencies ++= scalaVersion.value.on(2, 13)(Dependencies.grpc.value).getOrElse(Nil))
+  .settings(libraryDependencies ++= scalaVersion.value.on(3)(Dependencies.grpc.value).getOrElse(Nil))
   .settings(libraryDependencies ~= {
     _.map(m => if (m.name == "http4s-grpc") m.excludeAll("com.thesamet.scalapb") else m)
   })
+  .settings(Compile / PB.protoSources += crossProjectBaseDirectory.value / "src" / "main" / "protobuf")
   .settings(PB.generate / excludeFilter := "package.proto" || "http_request.proto" || "log_severity.proto")
   .settings(PB.generate / excludeFilter ~= (_ || new SimpleFileFilter(_.getPath.endsWith("/google/rpc/http.proto"))))
   .settings(scalacOptions += "-Wconf:src=src_managed/.*:s")
   .settings(Compile / PB.targets += scalapb.gen(grpc = false) -> (Compile / sourceManaged).value / "scalapb")
-  .settings(Test / fork := true)
-  .settings(Test / run / fork := true)
+  .jvmSettings(libraryDependencies ++= Dependencies.`fs2-pubsub-jvm`)
+  .jvmSettings(Test / fork := true)
+  .jvmSettings(Test / run / fork := true)
+  .nativeSettings(libraryDependencies += "io.github.cquiroz" %%% "scala-java-time" % "2.6.0")
+  .nativeSettings(scalaVersion := "3.3.8", crossScalaVersions := Seq("3.3.8"))
 
 lazy val `fs2-pubsub-pureconfig` = module
-  .dependsOn(`fs2-pubsub`)
+  .dependsOn(`fs2-pubsub`.jvm)
   .settings(libraryDependencies ++= Dependencies.`fs2-pubsub-pureconfig`)
