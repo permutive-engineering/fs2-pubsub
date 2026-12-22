@@ -8,6 +8,8 @@ option (scalapb.options) = {
   scope: PACKAGE
   package_name: "fs2.pubsub.grpc.internal"
   flat_package: true
+  lenses: false
+  getters: false
   aux_message_options: [
     {
       target: "*"
