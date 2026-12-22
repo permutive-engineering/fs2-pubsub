@@ -14,8 +14,9 @@ addSbtPlugin("ch.epfl.scala"                     % "sbt-version-policy"         
 addSbtPlugin("org.typelevel"                     % "sbt-tpolecat"                  % "0.5.7")
 addSbtPlugin("org.scalameta"                     % "sbt-mdoc"                      % "2.9.0")
 addSbtPlugin("org.scalameta"                     % "sbt-scalafmt"                  % "2.6.1")
-addSbtPlugin("org.http4s"                        % "sbt-http4s-grpc"               % "0.3.0")
+addSbtPlugin("org.http4s"                        % "sbt-http4s-grpc"               % "0.4.0")
+addSbtPlugin("com.thesamet"                      % "sbt-protoc"                    % "1.1.0")
 addSbtPlugin("org.scala-native"                  % "sbt-scala-native"              % "0.5.13")
 addSbtPlugin("org.portable-scala"                % "sbt-scala-native-crossproject" % "1.4.0")
 
-dependencyOverrides += "com.thesamet.scalapb" %% "compilerplugin" % "1.0.0-alpha.6"
+dependencyOverrides += "com.thesamet.scalapb" %% "compilerplugin" % "1.0.0"
