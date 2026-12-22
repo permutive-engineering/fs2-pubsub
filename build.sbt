@@ -52,11 +52,10 @@ lazy val `fs2-pubsub-pureconfig` = module
 
 /** The `.proto` files the library uses, with the files they import. Code is generated only for these. */
 lazy val protos = Seq(
-  "/google/package-opts.proto", "/google/iam/package-opts.proto", "/google/api/annotations.proto",
-  "/google/api/client.proto", "/google/api/field_behavior.proto", "/google/api/http.proto",
-  "/google/api/launch_stage.proto", "/google/api/resource.proto", "/google/iam/v1/iam_policy.proto",
-  "/google/iam/v1/options.proto", "/google/iam/v1/policy.proto", "/google/protobuf/descriptor.proto",
-  "/google/protobuf/duration.proto", "/google/protobuf/empty.proto", "/google/protobuf/field_mask.proto",
-  "/google/protobuf/struct.proto", "/google/protobuf/timestamp.proto", "/google/pubsub/v1/pubsub.proto",
-  "/google/pubsub/v1/schema.proto", "/google/type/expr.proto"
+  "/google/api/package-opts.proto", "/google/iam/package-opts.proto", "/google/pubsub/package-opts.proto",
+  "/google/type/package-opts.proto", "/google/api/annotations.proto", "/google/api/client.proto",
+  "/google/api/field_behavior.proto", "/google/api/http.proto", "/google/api/launch_stage.proto",
+  "/google/api/resource.proto", "/google/iam/v1/iam_policy.proto", "/google/iam/v1/options.proto",
+  "/google/iam/v1/policy.proto", "/google/pubsub/v1/pubsub.proto", "/google/pubsub/v1/schema.proto",
+  "/google/type/expr.proto"
 )

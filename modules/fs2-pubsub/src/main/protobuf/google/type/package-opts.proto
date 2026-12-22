@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package google;
+package google.type;
 
 import "scalapb/scalapb.proto";
 
