@@ -35,9 +35,10 @@ lazy val `fs2-pubsub` = crossModule(JVMPlatform, NativePlatform)
     _.map(m => if (m.name == "http4s-grpc") m.excludeAll("com.thesamet.scalapb") else m)
   })
   .settings(Compile / PB.protoSources += crossProjectBaseDirectory.value / "src" / "main" / "protobuf")
-  .settings(PB.generate / excludeFilter := "package.proto" || "http_request.proto" || "log_severity.proto")
-  .settings(PB.generate / excludeFilter ~= (_ || new SimpleFileFilter(_.getPath.endsWith("/google/rpc/http.proto"))))
+  .settings(PB.generate / includeFilter := new SimpleFileFilter(file => protos.exists(file.getPath.endsWith)))
   .settings(scalacOptions += "-Wconf:src=src_managed/.*:s")
+  .settings(Compile / doc / scalacOptions ++= scalaVersion.value.on(2)("-skip-packages").toList)
+  .settings(Compile / doc / scalacOptions ++= scalaVersion.value.on(2)("fs2.pubsub.grpc.internal").toList)
   .settings(Compile / PB.targets += scalapb.gen(grpc = false) -> (Compile / sourceManaged).value / "scalapb")
   .jvmSettings(libraryDependencies ++= Dependencies.`fs2-pubsub-jvm`)
   .jvmSettings(Test / fork := true)
@@ -48,3 +49,13 @@ lazy val `fs2-pubsub` = crossModule(JVMPlatform, NativePlatform)
 lazy val `fs2-pubsub-pureconfig` = module
   .dependsOn(`fs2-pubsub`.jvm)
   .settings(libraryDependencies ++= Dependencies.`fs2-pubsub-pureconfig`)
+
+/** The `.proto` files the library uses, with the files they import. Code is generated only for these. */
+lazy val protos = Seq(
+  "/google/api/package-opts.proto", "/google/iam/package-opts.proto", "/google/pubsub/package-opts.proto",
+  "/google/type/package-opts.proto", "/google/api/annotations.proto", "/google/api/client.proto",
+  "/google/api/field_behavior.proto", "/google/api/http.proto", "/google/api/launch_stage.proto",
+  "/google/api/resource.proto", "/google/iam/v1/iam_policy.proto", "/google/iam/v1/options.proto",
+  "/google/iam/v1/policy.proto", "/google/pubsub/v1/pubsub.proto", "/google/pubsub/v1/schema.proto",
+  "/google/type/expr.proto"
+)

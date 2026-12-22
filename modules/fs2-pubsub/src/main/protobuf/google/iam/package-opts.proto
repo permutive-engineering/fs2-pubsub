@@ -7,4 +7,16 @@ import "scalapb/scalapb.proto";
 option (scalapb.options) = {
   scope: PACKAGE
   package_name: "fs2.pubsub.grpc.internal.iam"
+  flat_package: true
+  lenses: false
+  getters: false
+  aux_message_options: [
+    {
+      target: "*"
+      options: {
+        annotations: "@scala.annotation.nowarn"
+        companion_annotations: "@scala.annotation.nowarn"
+      }
+    }
+  ]
 };
